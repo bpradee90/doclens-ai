@@ -8,7 +8,7 @@
 
 
 
-\---
+
 
 ## Table of Contents
 
@@ -22,7 +22,7 @@
 * [What I Would Do Differently With More Time](#h-what-i-would-do-differently-with-more-time)
 * [Screenshots](#screenshots)
 
-\---
+
 
 ## a. Quick Setup Instructions
 
@@ -75,7 +75,7 @@ docker build -t doclens-ai .
 docker run -p 8000:8000 --env-file .env doclens-ai
 ```
 
-\---
+
 
 ## b. Architecture Overview
 
@@ -97,7 +97,7 @@ flowchart LR
     REF --> UI
 ```
 
-\---
+
 
 ## c. Productionizing on Azure (Hyperscaler Target)
 
@@ -111,7 +111,7 @@ To promote this prototype into an enterprise Finance or Life Sciences deployment
 |**Security \& Compliance**|`.env` API key|**Microsoft Entra ID** RBAC + document-level ACLs, **Azure Key Vault**, PII redaction, and immutable **SOX / GDPR / India DPDP** audit ledger|
 |**Observability**|Console JSON logs|**Azure Monitor \& Application Insights** dashboards for latency SLOs, token cost attribution, and retrieval drift alerts|
 
-\---
+
 
 ## d. RAG \& LLM Approach and Decisions
 
@@ -124,7 +124,7 @@ To promote this prototype into an enterprise Finance or Life Sciences deployment
 |**Guardrails**|Cosine distance cutoff (`<= 0.65`) + untrusted-data system prompt|LLM-only prompting|Refuses out-of-scope queries deterministically before generation and isolates document text from prompt-injection instructions.|
 |**Observability**|Structured JSON log per `/api/chat` call|Plain print statements|Captures `request\_id`, `latency\_ms`, `top\_distance`, `chunks\_used`, and token usage for downstream monitoring.|
 
-\---
+
 
 ## e. Key Technical Decisions \& Why
 
@@ -132,7 +132,7 @@ To promote this prototype into an enterprise Finance or Life Sciences deployment
 * **Reusable Multi-Format Ingestion:** Extended beyond PDF/TXT to natively parse `.docx` (paragraphs + tables), `.xlsx` (sheet-by-sheet), `.pptx` (slide-by-slide), `.csv`, `.md`, and plain text, alongside a `DELETE /api/documents/{filename}` endpoint for full document lifecycle management.
 * **Page \& Sheet Metadata Preservation:** Every chunk carries `filename` and `page` (or Excel sheet / PowerPoint slide index) so users can inspect exact source snippets via expandable citation pills.
 
-\---
+
 
 ## f. Engineering Standards Followed (and Skipped)
 
@@ -148,14 +148,14 @@ To promote this prototype into an enterprise Finance or Life Sciences deployment
   * Cross-encoder reranking and hybrid BM25 keyword + vector search.
   * Server-Sent Events (SSE) token streaming in the UI and automated RAGAS evaluation pipelines.
 
-\---
+
 
 ## g. How I Used AI Tools in Development
 
 * **Workflow:** Used **Cursor (Grok Builder)** to rapidly scaffold the FastAPI boilerplate, Tailwind UI layout, and `Dockerfile`.
 * **Human Review \& Overrides:** Rather than accepting generated code blindly, I defined the API contracts and folder boundaries first, caught and fixed deprecated/unavailable model IDs (`404` / `503` handling), tuned the cosine distance refusal threshold, enforced prompt-injection guardrails, and extended the pipeline to support Office formats and document deletion.
 
-\---
+
 
 ## h. What I Would Do Differently With More Time
 
@@ -163,7 +163,7 @@ To promote this prototype into an enterprise Finance or Life Sciences deployment
 2. **Offline Evaluation Harness:** Build a golden Q\&A benchmark dataset to measure retrieval recall and answer faithfulness automatically before changing prompts or chunking parameters.
 3. **Resilience \& UX:** Add exponential-backoff retries for transient LLM `503` spikes and SSE streaming responses in the UI.
 
-\---
+
 
 ## Screenshots
 
