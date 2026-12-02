@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DocLens — Chat With Your Docs</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 h-screen flex flex-col">
+  <header class="bg-white border-b px-6 py-4 flex items-center justify-between">
+    <div>
+      <h1 class="text-lg font-semibold text-slate-900">DocLens Assistant</h1>
+      <p class="text-xs text-slate-500">Grounded document Q&amp;A with page-level citations &amp; guardrails</p>
+    </div>
+    <span class="text-xs bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full border border-emerald-200">Ready</span>
+  </header>
+
+  <main class="flex-1 flex overflow-hidden">
+    <!-- Left Sidebar: Upload & Documents -->
+    <aside class="w-80 bg-white border-r p-5 flex flex-col gap-4 overflow-y-auto">
+      <div>
+        <h2 class="text-sm font-semibold text-slate-700 mb-2">Upload Document</h2>
+        <label class="block border-2 border-dashed border-slate-300 rounded-lg p-4 text-center cursor-pointer hover:border-blue-500 transition">
+            <input id="fileInput" type="file" class="hidden" />
+            <span class="text-sm text-blue-600 font-medium">Click to choose any file</span>
+          <p id="uploadStatus" class="text-xs text-slate-400 mt-1">Indexed locally in ChromaDB</p>
+        </label>
+      </div>
+
+      <div>
+        <h2 class="text-sm font-semibold text-slate-700 mb-2">Indexed Documents</h2>
+        <ul id="docList" class="space-y-2 text-sm text-slate-600">
+          <li class="text-xs text-slate-400">No documents uploaded yet.</li>
+        </ul>
+      </div>
+    </aside>
+
+    <!-- Right Panel: Chat -->
+    <section class="flex-1 flex flex-col bg-slate-50">
+      <div id="chatBox" class="flex-1 p-6 overflow-y-auto space-y-4">
+        <div class="bg-white border rounded-lg p-4 max-w-2xl text-sm text-slate-600">
+          Upload a PDF or text document on the left, then ask any question about its contents.
+        </div>
+      </div>
+
+      <form id="chatForm" class="bg-white border-t p-4 flex gap-3">
+        <input id="queryInput" type="text" placeholder="Ask a question about your documents..." required
+          class="flex-1 border rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        <button type="submit" id="sendBtn"
+          class="bg-blue-600 text-white px-5 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50">
+          Ask
+        </button>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    const docList = document.getElementById("docList");
+    const uploadStatus = document.getElementById("uploadStatus");
+    const chatBox = document.getElementById("chatBox");
+    const chatForm = document.getElementById("chatForm");
+    const queryInput = document.getElementById("queryInput");
+    const sendBtn = document.getElementById("sendBtn");
+
+    async function loadDocs() {
+        const res = await fetch("/api/documents");
+        const data = await res.json();
+        docList.innerHTML = data.documents.length
+            ? data.documents.map(d => `
+                <li class="bg-slate-100 px-3 py-2 rounded text-xs font-medium flex items-center justify-between gap-2">
+                <span class="truncate">📄 ${d}</span>
+                <button onclick="deleteDoc('${encodeURIComponent(d)}')" class="text-slate-400 hover:text-red-600 font-bold" title="Remove">✕</button>
+                </li>`).join("")
+            : `<li class="text-xs text-slate-400">No documents uploaded yet.</li>`;
+        }
+
+    async function deleteDoc(encodedName) {
+        await fetch(`/api/documents/${encodedName}`, { method: "DELETE" });
+        loadDocs();
+        }
+
+    document.getElementById("fileInput").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      uploadStatus.textContent = "Indexing...";
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch("/api/ingest", { method: "POST", body: formData });
+      const data = await res.json();
+      uploadStatus.textContent = res.ok ? `Indexed ${data.chunks_added} chunks` : (data.detail || "Upload failed");
+      loadDocs();
+    });
+
+    function appendMessage(role, text, citations = [], guardrail = false) {
+      const wrap = document.createElement("div");
+      wrap.className = role === "user" ? "flex justify-end" : "flex justify-start";
+      const bubble = document.createElement("div");
+      bubble.className = role === "user"
+        ? "bg-blue-600 text-white rounded-lg px-4 py-3 max-w-xl text-sm"
+        : "bg-white border rounded-lg p-4 max-w-2xl text-sm space-y-3";
+
+      let html = `<div class="whitespace-pre-wrap">${text}</div>`;
+      if (guardrail) {
+        html += `<div class="text-xs text-amber-700 bg-amber-50 border border-amber-200 px-2 py-1 rounded">Guardrail: No matching document context found.</div>`;
+      }
+      if (citations.length) {
+        html += `<div class="pt-2 border-t space-y-1"><div class="text-xs font-semibold text-slate-500">Sources:</div>` +
+          citations.map(c => `<details class="text-xs bg-slate-50 border rounded p-2"><summary class="cursor-pointer font-medium text-blue-700">[${c.index}] ${c.filename} (Page ${c.page} · Score ${c.score})</summary><p class="mt-1 text-slate-600">${c.snippet}</p></details>`).join("") +
+          `</div>`;
+      }
+      bubble.innerHTML = html;
+      wrap.appendChild(bubble);
+      chatBox.appendChild(wrap);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    chatForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const query = queryInput.value.trim();
+      if (!query) return;
+      appendMessage("user", query);
+      queryInput.value = "";
+      sendBtn.disabled = true;
+      sendBtn.textContent = "Thinking...";
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query }),
+        });
+        const data = await res.json();
+        appendMessage("assistant", data.answer, data.citations || [], data.guardrail_triggered);
+      } finally {
+        sendBtn.disabled = false;
+        sendBtn.textContent = "Ask";
+      }
+    });
+
+    loadDocs();
+  </script>
+</body>
+</html>
