@@ -55,7 +55,7 @@
 
 ```env
    GEMINI\_API\_KEY=your\_api\_key\_here
-   GEMINI\_MODEL=gemini-3.8-flash
+   GEMINI\_MODEL=gemini-3.5-flash-lite
    EMBEDDING\_MODEL=gemini-embedding-001
    ```
 
@@ -117,7 +117,7 @@ To promote this prototype into an enterprise Finance or Life Sciences deployment
 
 |Component|Choice Made|Alternatives Considered|Reasoning|
 |-|-|-|-|
-|**LLM \& Embeddings**|`gemini-3.8-flash` + `gemini-embedding-001` via `google-genai`|OpenAI / Azure OpenAI / Claude + local `all-MiniLM`|Single SDK for both embeddings and generation with fast latency; isolated inside `rag.py` for easy provider swapping.|
+|**LLM \& Embeddings**|`gemini-3.5-flash-lite` + `gemini-embedding-001` via `google-genai`|OpenAI / Azure OpenAI / Claude + local `all-MiniLM`|Single SDK for both embeddings and generation with fast latency; isolated inside `rag.py` for easy provider swapping.|
 |**Chunking**|800 characters with 150-character overlap|Fixed 500-token chunks / semantic splitting|Preserves sentence continuity across page breaks while keeping top-5 retrieved context focused and low-cost.|
 |**Vector Database**|Persistent local ChromaDB (`hnsw:space: cosine`)|FAISS, Qdrant, pgvector|Zero-infrastructure persistence with native metadata filtering (used for clean per-file deletion).|
 |**Orchestration**|Direct Python pipeline|LangChain / LlamaIndex / LangGraph|Kept prompt construction, similarity thresholding, and error handling transparent without framework overhead.|
