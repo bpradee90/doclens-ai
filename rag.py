@@ -21,6 +21,7 @@ GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "gemini-embedding-001")
 CHROMA_DIR = os.getenv("CHROMA_PERSIST_DIR", "./chroma_db")
 
+
 # Cosine distance threshold: lower distance = closer match.
 # Anything > 0.65 is treated as irrelevant to prevent hallucination.
 MAX_DISTANCE_THRESHOLD = 0.65
